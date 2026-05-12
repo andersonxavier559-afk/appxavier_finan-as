@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Xavier Controle de Gastos | Finanças Pessoais</title>
+  <!-- Font Awesome 6 (ícones profissionais) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Google Fonts: Inter + Poppins -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN para gráfico profissional -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #12121a;
+      font-family: 'Inter', sans-serif;
+      color: #eef2ff;
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    /* layout principal estilo sidebar + conteúdo */
+    .app-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* header profissional */
+    .main-header {
+      background: #1e1e2fcc;
+      backdrop-filter: blur(12px);
+      border-radius: 32px;
+      padding: 20px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    .logo-area h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #A5B4FC);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+    .logo-area p {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+    .reset-btn {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239,68,68,0.4);
+      color: #f87171;
+      padding: 10px 20px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(4px);
+    }
+    .reset-btn:hover {
+      background: #ef4444;
+      color: white;
+      border-color: #ef4444;
+      transform: scale(0.97);
+    }
+
+    /* cards grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 22px;
+      margin-bottom: 8px;
+    }
+    .card {
+      background: #1e1e2f;
+      border-radius: 28px;
+      padding: 24px 20px;
+      box-shadow: 0 12px 28px -8px rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.05);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 20px 30px -12px black; }
+    .card-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      color: #9ca3af;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      font-family: 'Poppins', monospace;
+      word-break: break-word;
+    }
+    .balance { color: #c084fc; }
+    .income { color: #4ade80; }
+    .expense { color: #f87171; }
+
+    /* duas colunas: esquerda (form+lista) + direita (gráfico+filtro) */
+    .dashboard-dual {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+    }
+    .left-panel {
+      flex: 2;
+      min-width: 280px;
+    }
+    .right-panel {
+      flex: 1.2;
+      min-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* formulário estilizado */
+    .form-card, .filter-card, .chart-card {
+      background: #1e1e2f;
+      border-radius: 28px;
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .section-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .form-group {
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #b9c3db;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 20px;
+      border: none;
+      background: #2a2a3c;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      background: #32324a;
+      box-shadow: 0 0 0 2px #8b5cf6;
+    }
+    button {
+      background: linear-gradient(95deg, #6d28d9, #4c1d95);
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      color: white;
+      border: none;
+    }
+    button:hover {
+      background: linear-gradient(95deg, #7c3aed, #5b21b6);
+      transform: scale(0.98);
+    }
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .cancel-edit {
+      background: #3f3f55;
+      margin-top: 0;
+    }
+
+    /* tabela/lista de transações */
+    .transactions-list {
+      background: #1e1e2f;
+      border-radius: 28px;
+      padding: 20px;
+      margin-top: 12px;
+    }
+    .transaction-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .transaction-info {
+      flex: 2;
+    }
+    .transaction-desc {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .category-badge {
+      background: #2d3748;
+      padding: 4px 10px;
+      border-radius: 40px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+    .transaction-date {
+      font-size: 0.7rem;
+      color: #8b9bb0;
+      margin-top: 4px;
+    }
+    .transaction-amount {
+      font-weight: 700;
+      font-size: 1.2rem;
+      margin-right: 12px;
+    }
+    .income-amount { color: #4ade80; }
+    .expense-amount { color: #f87171; }
+    .transaction-actions i {
+      font-size: 1.2rem;
+      margin: 0 6px;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: 0.2s;
+    }
+    .transaction-actions i:hover { opacity: 1; transform: scale(1.1); }
+    .edit-btn { color: #60a5fa; }
+    .delete-btn { color: #f87171; }
+
+    .empty-message {
+      text-align: center;
+      padding: 40px 0;
+      color: #6b7280;
+    }
+
+    /* toast notifications */
+    .toast-notify {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #2a2a3cee;
+      backdrop-filter: blur(12px);
+      padding: 12px 24px;
+      border-radius: 60px;
+      border-left: 6px solid #10b981;
+      font-weight: 500;
+      z-index: 1000;
+      animation: fadeSlide 0.3s ease;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateX(40px);}
+      to { opacity: 1; transform: translateX(0);}
+    }
+
+    @media (max-width: 780px) {
+      body { padding: 12px; }
+      .card-value { font-size: 1.8rem; }
+      .main-header { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="main-header">
+    <div class="logo-area">
+      <h1><i class="fas fa-chart-line" style="color: #a78bfa;"></i> Xavier Controle de Gastos</h1>
+      <p>Inteligência financeira · Gestão mensal profissional</p>
+    </div>
+    <button class="reset-btn" id="globalResetBtn"><i class="fas fa-trash-alt"></i> Resetar todos os dados</button>
+  </div>
+
+  <div class="cards-grid">
+    <div class="card"><div class="card-title"><i class="fas fa-wallet"></i> Saldo atual</div><div class="card-value balance" id="balanceAmount">R$ 0,00</div></div>
+    <div class="card"><div class="card-title"><i class="fas fa-arrow-up"></i> Receitas</div><div class="card-value income" id="totalIncome">R$ 0,00</div></div>
+    <div class="card"><div class="card-title"><i class="fas fa-arrow-down"></i> Despesas</div><div class="card-value expense" id="totalExpense">R$ 0,00</div></div>
+  </div>
+
+  <div class="dashboard-dual">
+    <!-- painel esquerdo: formulário + transações -->
+    <div class="left-panel">
+      <div class="form-card">
+        <div class="section-title"><i class="fas fa-plus-circle"></i> Nova transação</div>
+        <form id="transactionForm">
+          <div class="form-group"><label>Descrição</label><input type="text" id="descricao" placeholder="Ex: Salário, Netflix, Supermercado" required></div>
+          <div class="form-group"><label>Valor (R$)</label><input type="number" id="valor" step="0.01" placeholder="0,00" required></div>
+          <div class="form-group"><label>Data</label><input type="date" id="data" required></div>
+          <div class="form-group"><label>Categoria</label><select id="categoria"><option>Alimentação</option><option>Transporte</option><option>Moradia</option><option>Lazer</option><option>Saúde</option><option>Educação</option><option>Salário</option><option>Investimentos</option><option>Outros</option></select></div>
+          <div class="form-group"><label>Tipo</label><select id="tipo"><option value="receita">Receita 💚</option><option value="despesa">Despesa 🔴</option></select></div>
+          <button type="submit" id="submitBtn"><i class="fas fa-save"></i> Adicionar transação</button>
+          <div class="action-buttons" id="editActions" style="display: none;"><button type="button" id="cancelEditBtn" class="cancel-edit"><i class="fas fa-times"></i> Cancelar edição</button></div>
+        </form>
+      </div>
+
+      <div class="transactions-list">
+        <div class="section-title"><i class="fas fa-list-ul"></i> Movimentações</div>
+        <div id="transactionsContainer">Carregando...</div>
+      </div>
+    </div>
+
+    <!-- painel direito: filtro mensal + gráfico de categorias -->
+    <div class="right-panel">
+      <div class="filter-card">
+        <div class="section-title"><i class="fas fa-calendar-alt"></i> Filtro mensal</div>
+        <div class="form-group"><label>Mês / Ano</label><input type="month" id="monthFilter" value=""></div>
+        <button id="clearFilterBtn"><i class="fas fa-eraser"></i> Limpar filtro</button>
+      </div>
+      <div class="chart-card">
+        <div class="section-title"><i class="fas fa-chart-pie"></i> Gastos por categoria</div>
+        <canvas id="categoryChart" width="400" height="300" style="max-height: 260px; width:100%"></canvas>
+        <p style="font-size: 0.7rem; text-align: center; margin-top: 12px; color:#8b9bb0;">Despesas do período filtrado</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- DADOS E CONSTANTES ----------
+  let transactions = [];       // cada objeto: { id, descricao, valor, data, categoria, tipo }
+  let editingId = null;
+  let currentMonthFilter = ""; // formato "YYYY-MM"
+
+  // categorias predefinidas para gráfico
+  const categoriasDespesa = ["Alimentação","Transporte","Moradia","Lazer","Saúde","Educação","Outros"];
+
+  // carregar do localStorage
+  function loadFromStorage() {
+    const stored = localStorage.getItem("xavier_finance_data");
+    if(stored) {
+      transactions = JSON.parse(stored);
+    } else {
+      // dados de exemplo iniciais profissionais
+      transactions = [
+        { id: Date.now()+1, descricao: "Salário Mensal", valor: 5200.00, data: "2026-05-05", categoria: "Salário", tipo: "receita" },
+        { id: Date.now()+2, descricao: "Aluguel", valor: 1800.00, data: "2026-05-02", categoria: "Moradia", tipo: "despesa" },
+        { id: Date.now()+3, descricao: "Supermercado", valor: 650.30, data: "2026-05-10", categoria: "Alimentação", tipo: "despesa" },
+        { id: Date.now()+4, descricao: "Cinema e Lazer", valor: 120.00, data: "2026-05-15", categoria: "Lazer", tipo: "despesa" },
+        { id: Date.now()+5, descricao: "Freelancer Design", valor: 850.00, data: "2026-04-28", categoria: "Outros", tipo: "receita" },
+        { id: Date.now()+6, descricao: "Plano Saúde", valor: 340.00, data: "2026-04-20", categoria: "Saúde", tipo: "despesa" }
+      ];
+      saveToStorage();
+    }
+  }
+  function saveToStorage() {
+    localStorage.setItem("xavier_finance_data", JSON.stringify(transactions));
+  }
+
+  // helpers
+  function formatMoney(value) {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+  }
+
+  // obter transações filtradas (por mês)
+  function getFilteredTransactions() {
+    if(!currentMonthFilter) return [...transactions];
+    return transactions.filter(t => t.data.startsWith(currentMonthFilter));
+  }
+
+  // atualizar cards, lista e gráfico
+  function updateDashboard() {
+    const filtered = getFilteredTransactions();
+    let totalReceitas = 0, totalDespesas = 0;
+    filtered.forEach(t => {
+      if(t.tipo === "receita") totalReceitas += t.valor;
+      else totalDespesas += t.valor;
+    });
+    const saldo = totalReceitas - totalDespesas;
+    document.getElementById("balanceAmount").innerHTML = formatMoney(saldo);
+    document.getElementById("totalIncome").innerHTML = formatMoney(totalReceitas);
+    document.getElementById("totalExpense").innerHTML = formatMoney(totalDespesas);
+    renderTransactionList(filtered);
+    updateChart(filtered);
+  }
+
+  // renderizar lista de transações com ações
+  function renderTransactionList(transactionsArray) {
+    const container = document.getElementById("transactionsContainer");
+    if(!transactionsArray.length) {
+      container.innerHTML = `<div class="empty-message"><i class="fas fa-receipt"></i> Nenhuma movimentação neste período.</div>`;
+      return;
+    }
+    const sorted = [...transactionsArray].sort((a,b) => new Date(b.data) - new Date(a.data));
+    container.innerHTML = "";
+    sorted.forEach(trans => {
+      const div = document.createElement("div");
+      div.className = "transaction-item";
+      const valorFormatado = formatMoney(trans.valor);
+      const valorClass = trans.tipo === "receita" ? "income-amount" : "expense-amount";
+      const sinal = trans.tipo === "receita" ? "+ " : "- ";
+      div.innerHTML = `
+        <div class="transaction-info">
+          <div class="transaction-desc">
+            <strong>${escapeHtml(trans.descricao)}</strong>
+            <span class="category-badge"><i class="fas fa-tag"></i> ${trans.categoria}</span>
+          </div>
+          <div class="transaction-date"><i class="far fa-calendar-alt"></i> ${formatarDataBR(trans.data)}</div>
+        </div>
+        <div style="display: flex; align-items: center;">
+          <span class="transaction-amount ${valorClass}">${sinal} ${valorFormatado}</span>
+          <div class="transaction-actions">
+            <i class="fas fa-edit edit-btn" data-id="${trans.id}"></i>
+            <i class="fas fa-trash-alt delete-btn" data-id="${trans.id}"></i>
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+    // eventos dinâmicos
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); const id = parseInt(btn.dataset.id); startEdit(id); });
+    });
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); const id = parseInt(btn.dataset.id); confirmDelete(id); });
+    });
+  }
+
+  function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+  function formatarDataBR(dataISO) { const [ano,mes,dia] = dataISO.split('-'); return `${dia}/${mes}/${ano}`; }
+
+  // gráfico de gastos por categoria (despesas do período filtrado)
+  let chartInstance = null;
+  function updateChart(filteredTransactions) {
+    const despesasPorCat = {};
+    categoriasDespesa.forEach(cat => despesasPorCat[cat] = 0);
+    filteredTransactions.forEach(t => {
+      if(t.tipo === "despesa" && categoriasDespesa.includes(t.categoria)) {
+        despesasPorCat[t.categoria] += t.valor;
+      } else if(t.tipo === "despesa" && !categoriasDespesa.includes(t.categoria)) {
+        // Outros genérico
+        despesasPorCat["Outros"] += t.valor;
+      }
+    });
+    const labels = Object.keys(despesasPorCat);
+    const dataValues = Object.values(despesasPorCat);
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    if(chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels: labels, datasets: [{ data: dataValues, backgroundColor: ['#f97316','#10b981','#3b82f6','#ec489a','#8b5cf6','#facc15','#64748b'], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font:{size:11} } } } }
+    });
+  }
+
+  // CRUD
+  function addOrUpdateTransaction(event) {
+    event.preventDefault();
+    const descricao = document.getElementById("descricao").value.trim();
+    let valor = parseFloat(document.getElementById("valor").value);
+    const data = document.getElementById("data").value;
+    const categoria = document.getElementById("categoria").value;
+    const tipo = document.getElementById("tipo").value;
+
+    if(!descricao) { showToast("Descrição obrigatória", "error"); return; }
+    if(isNaN(valor) || valor <= 0) { showToast("Valor válido positivo é necessário", "error"); return; }
+    if(!data) { showToast("Selecione a data", "error"); return; }
+
+    if(editingId !== null) {
+      const index = transactions.findIndex(t => t.id === editingId);
+      if(index !== -1) {
+        transactions[index] = { ...transactions[index], descricao, valor, data, categoria, tipo };
+        showToast("Transação atualizada com sucesso!", "success");
+      }
+      editingId = null;
+      document.getElementById("submitBtn").innerHTML = '<i class="fas fa-save"></i> Adicionar transação';
+      document.getElementById("editActions").style.display = "none";
+    } else {
+      const newId = Date.now();
+      transactions.push({ id: newId, descricao, valor, data, categoria, tipo });
+      showToast("Transação adicionada!", "success");
+    }
+    saveToStorage();
+    resetForm();
+    updateDashboard();
+  }
+
+  function startEdit(id) {
+    const trans = transactions.find(t => t.id === id);
+    if(!trans) return;
+    editingId = id;
+    document.getElementById("descricao").value = trans.descricao;
+    document.getElementById("valor").value = trans.valor;
+    document.getElementById("data").value = trans.data;
+    document.getElementById("categoria").value = trans.categoria;
+    document.getElementById("tipo").value = trans.tipo;
+    document.getElementById("submitBtn").innerHTML = '<i class="fas fa-pen"></i> Salvar edição';
+    document.getElementById("editActions").style.display = "flex";
+    showToast("Editando transação...", "info");
+  }
+
+  function confirmDelete(id) {
+    const modalConfirm = confirm("Excluir esta transação permanentemente?");
+    if(modalConfirm) {
+      transactions = transactions.filter(t => t.id !== id);
+      saveToStorage();
+      if(editingId === id) { cancelEdit(); }
+      updateDashboard();
+      showToast("Transação removida", "success");
+    }
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    resetForm();
+    document.getElementById("submitBtn").innerHTML = '<i class="fas fa-save"></i> Adicionar transação';
+    document.getElementById("editActions").style.display = "none";
+    showToast("Edição cancelada", "info");
+  }
+
+  function resetForm() {
+    document.getElementById("transactionForm").reset();
+    document.getElementById("descricao").value = "";
+    document.getElementById("valor").value = "";
+    const today = new Date().toISOString().slice(0,10);
+    document.getElementById("data").value = today;
+    document.getElementById("categoria").selectedIndex = 0;
+    document.getElementById("tipo").value = "despesa";
+  }
+
+  function resetAllData() {
+    if(confirm("⚠️ ATENÇÃO: Isso apagará TODAS as transações e redefinirá os dados. Deseja continuar?")) {
+      transactions = [];
+      saveToStorage();
+      editingId = null;
+      cancelEdit();
+      currentMonthFilter = "";
+      document.getElementById("monthFilter").value = "";
+      updateDashboard();
+      showToast("Todos os dados foram resetados", "warning");
+    }
+  }
+
+  function showToast(msg, type="success") {
+    const toast = document.createElement("div");
+    toast.className = "toast-notify";
+    let icon = "✅";
+    if(type==="error") icon="❌";
+    if(type==="warning") icon="⚠️";
+    if(type==="info") icon="ℹ️";
+    toast.innerHTML = `<i class="fas ${icon === '✅' ? 'fa-check-circle' : icon==='❌'?'fa-times-circle':icon==='⚠️'?'fa-exclamation-triangle':'fa-info-circle'}"></i> ${msg}`;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.remove(); }, 2800);
+  }
+
+  // filtros e eventos
+  function applyMonthFilter() {
+    const monthVal = document.getElementById("monthFilter").value;
+    currentMonthFilter = monthVal;
+    updateDashboard();
+    showToast(currentMonthFilter ? `Filtrando: ${currentMonthFilter}` : "Filtro removido", "info");
+  }
+  function clearFilter() {
+    document.getElementById("monthFilter").value = "";
+    currentMonthFilter = "";
+    updateDashboard();
+    showToast("Filtro mensal removido", "info");
+  }
+
+  // Inicialização e listeners
+  function init() {
+    loadFromStorage();
+    // setar data atual no formulário
+    const todayStr = new Date().toISOString().slice(0,10);
+    if(!document.getElementById("data").value) document.getElementById("data").value = todayStr;
+    document.getElementById("monthFilter").value = "";
+    currentMonthFilter = "";
+    updateDashboard();
+
+    document.getElementById("transactionForm").addEventListener("submit", addOrUpdateTransaction);
+    document.getElementById("cancelEditBtn").addEventListener("click", cancelEdit);
+    document.getElementById("globalResetBtn").addEventListener("click", resetAllData);
+    document.getElementById("monthFilter").addEventListener("change", applyMonthFilter);
+    document.getElementById("clearFilterBtn").addEventListener("click", clearFilter);
+  }
+
+  init();
+</script>
+</body>
+</html>
